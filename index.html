@@ -1,0 +1,1686 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>清爽记账</title>
+  <style>
+    :root {
+      --bg: #f3f7f6;
+      --panel: #ffffff;
+      --text: #172033;
+      --muted: #728096;
+      --line: #e7ebf2;
+      --primary: #168b79;
+      --primary-soft: #e4f5f0;
+      --danger: #e95656;
+      --income: #1877f2;
+      --expense: #f06a42;
+      --gold: #f5b642;
+      --shadow: 0 14px 34px rgba(27, 39, 65, .09);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
+      letter-spacing: 0;
+    }
+
+    body {
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 14% -4%, rgba(22, 139, 121, .18), transparent 30%),
+        linear-gradient(180deg, #f9fcfb 0%, var(--bg) 42%, #eef3f7 100%);
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(100%, 520px);
+      min-height: 100vh;
+      margin: 0 auto;
+      padding: env(safe-area-inset-top) 14px calc(86px + env(safe-area-inset-bottom));
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 0 12px;
+      background: rgba(243, 247, 246, .86);
+      backdrop-filter: blur(14px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      flex: 0 0 42px;
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      color: #fff;
+      background: linear-gradient(135deg, #168b79, #52b89d);
+      box-shadow: 0 10px 18px rgba(22, 139, 121, .22);
+      font-size: 22px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.2;
+      font-weight: 800;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 230px;
+    }
+
+    .pill-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      color: var(--primary);
+      background: rgba(255, 255, 255, .84);
+      border: 1px solid rgba(22, 139, 121, .15);
+      box-shadow: 0 8px 18px rgba(27, 39, 65, .06);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 4px 0 14px;
+    }
+
+    .summary-item {
+      position: relative;
+      min-width: 0;
+      min-height: 96px;
+      padding: 13px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .summary-item::after {
+      content: "";
+      position: absolute;
+      right: -20px;
+      top: -24px;
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      background: rgba(22, 139, 121, .08);
+    }
+
+    .summary-main {
+      grid-column: 1 / -1;
+      min-height: 154px;
+      padding: 18px;
+      border: 0;
+      color: #fff;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, .2), transparent 36%),
+        linear-gradient(135deg, #172033 0%, #185f58 48%, #168b79 100%);
+    }
+
+    .summary-main::after {
+      right: -34px;
+      top: -38px;
+      width: 140px;
+      height: 140px;
+      background: rgba(255, 255, 255, .12);
+    }
+
+    .summary-top {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: rgba(255, 255, 255, .78);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .month-chip {
+      padding: 5px 9px;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .12);
+      white-space: nowrap;
+    }
+
+    .summary-main strong {
+      position: relative;
+      z-index: 1;
+      margin-top: 18px;
+      color: #fff;
+      font-size: clamp(36px, 11vw, 52px);
+      letter-spacing: 0;
+    }
+
+    .summary-main span {
+      color: rgba(255, 255, 255, .78);
+    }
+
+    .balance-hint {
+      position: relative;
+      z-index: 1;
+      margin: 7px 0 16px;
+      color: rgba(255, 255, 255, .78);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .meter {
+      position: relative;
+      z-index: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .18);
+      overflow: hidden;
+    }
+
+    .meter span {
+      display: block;
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--gold), #fff3c1);
+      transition: width .24s ease;
+    }
+
+    .summary-meta {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .summary-meta div {
+      padding: 8px 10px;
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, .12);
+      color: rgba(255, 255, 255, .82);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .summary-meta b {
+      display: block;
+      margin-top: 3px;
+      color: #fff;
+      font-size: 15px;
+    }
+
+    .summary-item span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .summary-item strong {
+      position: relative;
+      z-index: 1;
+      display: block;
+      margin-top: 5px;
+      font-size: clamp(15px, 4vw, 19px);
+      line-height: 1.1;
+      overflow-wrap: anywhere;
+    }
+
+    .summary-income strong {
+      color: var(--income);
+    }
+
+    .summary-expense strong {
+      color: var(--expense);
+    }
+
+    .tabs {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      width: min(100%, 520px);
+      transform: translateX(-50%);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--line);
+      background: rgba(255, 255, 255, .96);
+      backdrop-filter: blur(14px);
+    }
+
+    .tab {
+      display: grid;
+      place-items: center;
+      gap: 3px;
+      min-height: 52px;
+      color: var(--muted);
+      background: transparent;
+      border-radius: var(--radius);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .tab svg {
+      width: 21px;
+      height: 21px;
+      stroke-width: 2.2;
+    }
+
+    .tab.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    .panel {
+      margin-bottom: 12px;
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.2;
+    }
+
+    .panel-head span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .type-switch {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 4px;
+      border-radius: var(--radius);
+      background: #eef3f6;
+    }
+
+    .type-switch button {
+      height: 42px;
+      border-radius: 7px;
+      color: var(--muted);
+      background: transparent;
+      font-weight: 800;
+      transition: .18s ease;
+    }
+
+    .type-switch button.active[data-type="expense"] {
+      color: #fff;
+      background: var(--expense);
+    }
+
+    .type-switch button.active[data-type="income"] {
+      color: #fff;
+      background: var(--income);
+    }
+
+    .amount-display {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 70px;
+      padding: 14px 12px 16px;
+      border: 1px solid #dfe7ec;
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #fbfefd, #f5f9fb);
+    }
+
+    .amount-display span {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .amount-display strong {
+      min-width: 0;
+      font-size: clamp(34px, 13vw, 54px);
+      line-height: .95;
+      font-weight: 850;
+      overflow-wrap: anywhere;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 16px 0 10px;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding-bottom: 2px;
+    }
+
+    .category {
+      position: relative;
+      min-height: 68px;
+      padding: 9px 5px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fbfcfe;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      overflow: hidden;
+      box-shadow: 0 8px 18px rgba(27, 39, 65, .04);
+      transition: transform .14s ease, border-color .14s ease, background .14s ease;
+    }
+
+    .category:active,
+    .key:active,
+    .ghost-btn:active,
+    .solid-btn:active,
+    .pill-btn:active {
+      transform: scale(.98);
+    }
+
+    .category.active {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: linear-gradient(180deg, #eaf8f4, #f9fffd);
+      box-shadow: 0 10px 20px rgba(22, 139, 121, .13);
+    }
+
+    .category .ico {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 23px;
+      line-height: 1;
+    }
+
+    .category .del-cat {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      display: grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--danger);
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 82px minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .form-row label {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .field {
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fbfdfd;
+      color: var(--text);
+      padding: 9px 10px;
+      outline: none;
+    }
+
+    .field:focus {
+      border-color: rgba(22, 139, 121, .55);
+      box-shadow: 0 0 0 3px rgba(22, 139, 121, .1);
+    }
+
+    textarea.field {
+      min-height: 58px;
+      resize: vertical;
+    }
+
+    .keyboard {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .key {
+      height: 52px;
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #ffffff, #edf2f6);
+      border: 1px solid #e0e7ee;
+      color: var(--text);
+      font-size: 22px;
+      font-weight: 800;
+      box-shadow: 0 7px 14px rgba(27, 39, 65, .05);
+    }
+
+    .key.muted {
+      color: var(--muted);
+      font-size: 18px;
+    }
+
+    .key.save {
+      grid-row: span 2;
+      height: auto;
+      color: #fff;
+      background: linear-gradient(180deg, #24a58f, #168b79);
+      font-size: 18px;
+      border-color: transparent;
+    }
+
+    .key.zero {
+      grid-column: span 2;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .toolbar .field {
+      flex: 1;
+    }
+
+    .ghost-btn,
+    .solid-btn,
+    .danger-btn {
+      min-height: 42px;
+      padding: 0 12px;
+      border-radius: var(--radius);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .ghost-btn {
+      border: 1px solid var(--line);
+      color: var(--text);
+      background: #fff;
+      box-shadow: 0 7px 14px rgba(27, 39, 65, .04);
+    }
+
+    .solid-btn {
+      color: #fff;
+      background: linear-gradient(180deg, #24a58f, #168b79);
+      box-shadow: 0 10px 18px rgba(22, 139, 121, .2);
+    }
+
+    .danger-btn {
+      color: #fff;
+      background: var(--danger);
+    }
+
+    .day-group {
+      margin-bottom: 12px;
+    }
+
+    .day-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 2px 8px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .day-head span:first-child {
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    .bill-wrap {
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 8px;
+      border-radius: var(--radius);
+      background: var(--danger);
+    }
+
+    .delete-action {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 78px;
+      color: #fff;
+      background: var(--danger);
+      font-weight: 800;
+    }
+
+    .bill {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+      min-height: 64px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #ffffff, #fbfcfe);
+      transition: transform .18s ease;
+      touch-action: pan-y;
+    }
+
+    .bill.open {
+      transform: translateX(-78px);
+    }
+
+    .bill-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      font-weight: 800;
+    }
+
+    .bill-title span:first-child {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #f0f5f6;
+      flex: 0 0 34px;
+    }
+
+    .bill-title span:last-child {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bill-note {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bill-amount {
+      font-size: 18px;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+
+    .bill-amount.income {
+      color: var(--income);
+    }
+
+    .bill-amount.expense {
+      color: var(--expense);
+    }
+
+    .empty {
+      padding: 42px 10px;
+      color: var(--muted);
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .settings-grid {
+      display: grid;
+      gap: 10px;
+    }
+
+    .settings-card {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fbfdfd;
+    }
+
+    .settings-card h3 {
+      margin: 0 0 4px;
+      font-size: 15px;
+    }
+
+    .settings-card p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .settings-card .ghost-btn {
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .setting-line {
+      display: grid;
+      grid-template-columns: 78px minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(86px + env(safe-area-inset-bottom));
+      z-index: 60;
+      max-width: min(88%, 420px);
+      padding: 10px 14px;
+      border-radius: 999px;
+      color: #fff;
+      background: rgba(23, 32, 51, .9);
+      font-size: 14px;
+      font-weight: 700;
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: .2s ease;
+    }
+
+    .toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    .lock {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: linear-gradient(180deg, #f7fbff 0%, #eef7f4 100%);
+    }
+
+    .lock-box {
+      width: min(100%, 360px);
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      box-shadow: var(--shadow);
+    }
+
+    .lock-badge {
+      display: grid;
+      place-items: center;
+      width: 54px;
+      height: 54px;
+      margin-bottom: 14px;
+      border-radius: 18px;
+      color: #fff;
+      background: linear-gradient(135deg, #168b79, #52b89d);
+      font-size: 28px;
+    }
+
+    .lock-box h2 {
+      margin: 0 0 6px;
+      font-size: 24px;
+    }
+
+    .lock-box p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .lock-actions {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .lock-nick {
+      margin-top: 10px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 360px) {
+      .app {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+
+      .summary {
+        grid-template-columns: 1fr;
+      }
+
+      .category-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .setting-line {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="lock" id="lock">
+    <form class="lock-box" id="lockForm">
+      <div class="lock-badge">¥</div>
+      <h2>清爽记账</h2>
+      <p>输入访问密码和昵称</p>
+      <input class="field" id="passwordInput" type="password" inputmode="numeric" autocomplete="off" placeholder="密码">
+      <input class="field lock-nick" id="loginNickInput" maxlength="18" autocomplete="nickname" placeholder="昵称，例如：小王">
+      <div class="lock-actions">
+        <button class="solid-btn" type="submit">进入</button>
+      </div>
+    </form>
+  </div>
+
+  <main class="app hidden" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">¥</div>
+        <div>
+          <h1>清爽记账</h1>
+          <p id="userLine"></p>
+        </div>
+      </div>
+      <button class="pill-btn" id="quickNickBtn" type="button">昵称</button>
+    </header>
+
+    <section class="summary">
+      <div class="summary-item summary-main">
+        <div class="summary-top">
+          <span>本月结余</span>
+          <span class="month-chip" id="monthTag">本月</span>
+        </div>
+        <strong id="sumBalance">¥0.00</strong>
+        <p class="balance-hint" id="balanceHint">开始记录第一笔账</p>
+        <div class="meter"><span id="spendBar"></span></div>
+        <div class="summary-meta">
+          <div>账单笔数<b id="sumCount">0</b></div>
+          <div>记账天数<b id="sumDays">0</b></div>
+        </div>
+      </div>
+      <div class="summary-item summary-income">
+        <span>收入</span>
+        <strong id="sumIncome">¥0.00</strong>
+      </div>
+      <div class="summary-item summary-expense">
+        <span>支出</span>
+        <strong id="sumExpense">¥0.00</strong>
+      </div>
+    </section>
+
+    <section class="view active" id="viewAdd">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>记一笔</h2>
+            <span>金额、分类、日期保存后立即生效</span>
+          </div>
+        </div>
+        <div class="type-switch">
+          <button class="active" data-type="expense" type="button">支出</button>
+          <button data-type="income" type="button">收入</button>
+        </div>
+
+        <div class="amount-display">
+          <span>金额</span>
+          <strong id="amountDisplay">0.00</strong>
+        </div>
+
+        <div class="section-title">
+          <span>分类</span>
+          <button class="ghost-btn" id="addCategoryBtn" type="button">新增</button>
+        </div>
+        <div class="category-grid" id="categoryGrid"></div>
+
+        <div class="form-row">
+          <label for="dateInput">日期</label>
+          <input class="field" id="dateInput" type="date">
+        </div>
+        <div class="form-row">
+          <label for="noteInput">备注</label>
+          <textarea class="field" id="noteInput" maxlength="80" placeholder="可不填"></textarea>
+        </div>
+
+        <div class="keyboard" id="keyboard">
+          <button class="key" data-key="1" type="button">1</button>
+          <button class="key" data-key="2" type="button">2</button>
+          <button class="key" data-key="3" type="button">3</button>
+          <button class="key muted" data-key="back" type="button">⌫</button>
+          <button class="key" data-key="4" type="button">4</button>
+          <button class="key" data-key="5" type="button">5</button>
+          <button class="key" data-key="6" type="button">6</button>
+          <button class="key save" data-key="save" type="button">保存</button>
+          <button class="key" data-key="7" type="button">7</button>
+          <button class="key" data-key="8" type="button">8</button>
+          <button class="key" data-key="9" type="button">9</button>
+          <button class="key zero" data-key="0" type="button">0</button>
+          <button class="key" data-key="." type="button">.</button>
+          <button class="key muted" data-key="clear" type="button">清空</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="viewHistory">
+      <div class="panel-head">
+        <div>
+          <h2>历史账单</h2>
+          <span>左滑单条账单可删除</span>
+        </div>
+      </div>
+      <div class="toolbar">
+        <input class="field" id="monthInput" type="month">
+        <button class="ghost-btn" id="thisMonthBtn" type="button">本月</button>
+      </div>
+      <div id="historyList"></div>
+    </section>
+
+    <section class="view" id="viewSettings">
+      <div class="panel settings-grid">
+        <div class="panel-head">
+          <div>
+            <h2>个人与备份</h2>
+            <span>昵称不同，账本数据互相隔离</span>
+          </div>
+        </div>
+        <div class="settings-card">
+          <h3>账本身份</h3>
+          <p>切换昵称后会进入对应昵称的独立账本。</p>
+          <div class="setting-line">
+            <label for="nickInput">昵称</label>
+            <input class="field" id="nickInput" maxlength="18" placeholder="个人昵称">
+            <button class="solid-btn" id="saveNickBtn" type="button">保存</button>
+          </div>
+        </div>
+        <div class="settings-card">
+          <h3>数据迁移</h3>
+          <p>导出 JSON 后可在新手机导入，导入会覆盖当前昵称的数据。</p>
+          <button class="ghost-btn" id="exportBtn" type="button">导出账单 JSON</button>
+          <button class="ghost-btn" id="importBtn" type="button">导入备份文件</button>
+        </div>
+        <div class="settings-card">
+          <h3>历史存档</h3>
+          <p>完整存档会导出本浏览器里所有昵称的账本，建议定期保存到微信文件或网盘。</p>
+          <button class="ghost-btn" id="exportArchiveBtn" type="button">导出全部历史存档</button>
+          <button class="ghost-btn" id="importArchiveBtn" type="button">导入全部历史存档</button>
+        </div>
+        <div class="settings-card">
+          <h3>访问密码</h3>
+          <p>默认密码是 668899，修改后只在当前浏览器生效。</p>
+          <div class="setting-line">
+            <label for="oldPasswordInput">原密码</label>
+            <input class="field" id="oldPasswordInput" type="password" inputmode="numeric" autocomplete="off" placeholder="当前密码">
+          </div>
+          <div class="setting-line">
+            <label for="newPasswordInput">新密码</label>
+            <input class="field" id="newPasswordInput" type="password" inputmode="numeric" autocomplete="off" placeholder="至少 4 位">
+            <button class="solid-btn" id="savePasswordBtn" type="button">修改</button>
+          </div>
+        </div>
+        <input class="file-input" id="importFile" type="file" accept="application/json,.json">
+        <input class="file-input" id="archiveFile" type="file" accept="application/json,.json">
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs hidden" id="tabs">
+    <button class="tab active" data-view="add" type="button" aria-label="记账">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 5v14M5 12h14"/></svg>
+      <span>记账</span>
+    </button>
+    <button class="tab" data-view="history" type="button" aria-label="历史">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      <span>历史</span>
+    </button>
+    <button class="tab" data-view="settings" type="button" aria-label="设置">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.08A1.7 1.7 0 0 0 9 19.36a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.63 15 1.7 1.7 0 0 0 3.07 14H3a2 2 0 1 1 0-4h.08A1.7 1.7 0 0 0 4.64 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.63 1.7 1.7 0 0 0 10 3.07V3a2 2 0 1 1 4 0v.08A1.7 1.7 0 0 0 15 4.64a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.36 9c.25.62.86 1 1.56 1H21a2 2 0 1 1 0 4h-.08A1.7 1.7 0 0 0 19.4 15Z"/></svg>
+      <span>设置</span>
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var DEFAULT_PASSWORD = "668899";
+      var PASSWORD_KEY = "freshBook.accessPassword";
+      var STORE_PREFIX = "freshBook.user.";
+      var LAST_NICK_KEY = "freshBook.lastNick";
+      var DEFAULT_NICK = "我";
+      var defaultCategories = {
+        expense: [
+          { name: "餐饮", icon: "🍜", fixed: true },
+          { name: "交通", icon: "🚇", fixed: true },
+          { name: "购物", icon: "🛍️", fixed: true },
+          { name: "日用", icon: "🧻", fixed: true },
+          { name: "住房", icon: "🏠", fixed: true },
+          { name: "娱乐", icon: "🎮", fixed: true },
+          { name: "医疗", icon: "💊", fixed: true },
+          { name: "其他", icon: "📌", fixed: true }
+        ],
+        income: [
+          { name: "工资", icon: "💼", fixed: true },
+          { name: "奖金", icon: "🎁", fixed: true },
+          { name: "兼职", icon: "🧰", fixed: true },
+          { name: "理财", icon: "📈", fixed: true },
+          { name: "报销", icon: "🧾", fixed: true },
+          { name: "红包", icon: "🧧", fixed: true },
+          { name: "其他", icon: "📌", fixed: true }
+        ]
+      };
+
+      var state = {
+        nick: localStorage.getItem(LAST_NICK_KEY) || DEFAULT_NICK,
+        type: "expense",
+        amountText: "",
+        selectedCategory: "",
+        data: null
+      };
+
+      var $ = function (id) { return document.getElementById(id); };
+      var el = {
+        lock: $("lock"),
+        lockForm: $("lockForm"),
+        passwordInput: $("passwordInput"),
+        loginNickInput: $("loginNickInput"),
+        app: $("app"),
+        tabs: $("tabs"),
+        userLine: $("userLine"),
+        quickNickBtn: $("quickNickBtn"),
+        monthTag: $("monthTag"),
+        sumBalance: $("sumBalance"),
+        sumIncome: $("sumIncome"),
+        sumExpense: $("sumExpense"),
+        sumCount: $("sumCount"),
+        sumDays: $("sumDays"),
+        balanceHint: $("balanceHint"),
+        spendBar: $("spendBar"),
+        amountDisplay: $("amountDisplay"),
+        categoryGrid: $("categoryGrid"),
+        addCategoryBtn: $("addCategoryBtn"),
+        dateInput: $("dateInput"),
+        noteInput: $("noteInput"),
+        keyboard: $("keyboard"),
+        monthInput: $("monthInput"),
+        thisMonthBtn: $("thisMonthBtn"),
+        historyList: $("historyList"),
+        nickInput: $("nickInput"),
+        saveNickBtn: $("saveNickBtn"),
+        exportBtn: $("exportBtn"),
+        importBtn: $("importBtn"),
+        importFile: $("importFile"),
+        exportArchiveBtn: $("exportArchiveBtn"),
+        importArchiveBtn: $("importArchiveBtn"),
+        archiveFile: $("archiveFile"),
+        oldPasswordInput: $("oldPasswordInput"),
+        newPasswordInput: $("newPasswordInput"),
+        savePasswordBtn: $("savePasswordBtn"),
+        toast: $("toast")
+      };
+
+      function today() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function monthNow() {
+        return today().slice(0, 7);
+      }
+
+      function money(value) {
+        return "¥" + Number(value || 0).toFixed(2);
+      }
+
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      }
+
+      function getPassword() {
+        return localStorage.getItem(PASSWORD_KEY) || DEFAULT_PASSWORD;
+      }
+
+      function cleanNick(nick) {
+        return (nick || "").trim().replace(/\s+/g, " ").slice(0, 18) || DEFAULT_NICK;
+      }
+
+      function storeKey(nick) {
+        return STORE_PREFIX + encodeURIComponent(cleanNick(nick));
+      }
+
+      function cloneDefaults() {
+        return JSON.parse(JSON.stringify(defaultCategories));
+      }
+
+      function readData(nick) {
+        var raw = localStorage.getItem(storeKey(nick));
+        if (!raw) {
+          return { version: 1, bills: [], categories: cloneDefaults() };
+        }
+        try {
+          var data = JSON.parse(raw);
+          data.bills = Array.isArray(data.bills) ? data.bills : [];
+          data.categories = data.categories || cloneDefaults();
+          data.categories.expense = mergeFixed("expense", data.categories.expense);
+          data.categories.income = mergeFixed("income", data.categories.income);
+          return data;
+        } catch (err) {
+          return { version: 1, bills: [], categories: cloneDefaults() };
+        }
+      }
+
+      function mergeFixed(type, saved) {
+        var list = Array.isArray(saved) ? saved : [];
+        var fixed = defaultCategories[type].map(function (item) {
+          return Object.assign({}, item);
+        });
+        var custom = list.filter(function (item) {
+          return item && item.name && !item.fixed && !fixed.some(function (f) { return f.name === item.name; });
+        }).map(function (item) {
+          return { name: item.name, icon: item.icon || "📌", fixed: false };
+        });
+        return fixed.concat(custom);
+      }
+
+      function saveData() {
+        localStorage.setItem(storeKey(state.nick), JSON.stringify(state.data));
+        localStorage.setItem(LAST_NICK_KEY, state.nick);
+      }
+
+      function toast(message) {
+        el.toast.textContent = message;
+        el.toast.classList.add("show");
+        clearTimeout(toast.timer);
+        toast.timer = setTimeout(function () {
+          el.toast.classList.remove("show");
+        }, 1600);
+      }
+
+      function initUser(nick) {
+        state.nick = cleanNick(nick);
+        state.data = readData(state.nick);
+        state.selectedCategory = "";
+        el.nickInput.value = state.nick;
+        saveData();
+        renderAll();
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderSummary();
+        renderCategories();
+        renderAmount();
+        renderHistory();
+      }
+
+      function renderHeader() {
+        el.userLine.textContent = state.nick + "的账本";
+      }
+
+      function renderSummary() {
+        var month = el.monthInput.value || monthNow();
+        var income = 0;
+        var expense = 0;
+        var count = 0;
+        var days = {};
+        state.data.bills.forEach(function (bill) {
+          if (bill.date && bill.date.slice(0, 7) === month) {
+            count += 1;
+            days[bill.date] = true;
+            if (bill.type === "income") income += Number(bill.amount);
+            if (bill.type === "expense") expense += Number(bill.amount);
+          }
+        });
+        var balance = income - expense;
+        var ratio = income > 0 ? Math.min(100, Math.round(expense / income * 100)) : (expense > 0 ? 100 : 0);
+        el.monthTag.textContent = month.replace("-", "年") + "月";
+        el.sumIncome.textContent = money(income);
+        el.sumExpense.textContent = money(expense);
+        el.sumBalance.textContent = money(balance);
+        el.sumCount.textContent = count;
+        el.sumDays.textContent = Object.keys(days).length;
+        el.spendBar.style.width = ratio + "%";
+        if (!count) {
+          el.balanceHint.textContent = "开始记录第一笔账";
+        } else if (balance >= 0) {
+          el.balanceHint.textContent = "支出约占收入 " + ratio + "%";
+        } else {
+          el.balanceHint.textContent = "本月已超出收入 " + money(Math.abs(balance));
+        }
+      }
+
+      function renderAmount() {
+        var value = state.amountText ? Number(state.amountText) : 0;
+        el.amountDisplay.textContent = value.toFixed(2);
+      }
+
+      function renderCategories() {
+        var list = state.data.categories[state.type] || [];
+        if (!state.selectedCategory || !list.some(function (c) { return c.name === state.selectedCategory; })) {
+          state.selectedCategory = list[0] ? list[0].name : "";
+        }
+        el.categoryGrid.innerHTML = "";
+        list.forEach(function (cat) {
+          var btn = document.createElement("button");
+          btn.className = "category" + (cat.name === state.selectedCategory ? " active" : "");
+          btn.type = "button";
+          btn.dataset.name = cat.name;
+          btn.innerHTML = '<span class="ico">' + escapeHtml(cat.icon || "📌") + '</span><span>' + escapeHtml(cat.name) + '</span>';
+          if (!cat.fixed) {
+            var del = document.createElement("span");
+            del.className = "del-cat";
+            del.textContent = "×";
+            del.dataset.deleteCategory = cat.name;
+            btn.appendChild(del);
+          }
+          el.categoryGrid.appendChild(btn);
+        });
+      }
+
+      function renderHistory() {
+        var month = el.monthInput.value || monthNow();
+        var bills = state.data.bills
+          .filter(function (bill) { return bill.date && bill.date.slice(0, 7) === month; })
+          .sort(function (a, b) { return (b.date + b.createdAt).localeCompare(a.date + a.createdAt); });
+
+        el.historyList.innerHTML = "";
+        if (!bills.length) {
+          var empty = document.createElement("div");
+          empty.className = "panel empty";
+          empty.textContent = "暂无账单";
+          el.historyList.appendChild(empty);
+          return;
+        }
+
+        var groups = {};
+        bills.forEach(function (bill) {
+          groups[bill.date] = groups[bill.date] || [];
+          groups[bill.date].push(bill);
+        });
+
+        Object.keys(groups).sort().reverse().forEach(function (date) {
+          var dayBills = groups[date];
+          var dayIncome = 0;
+          var dayExpense = 0;
+          dayBills.forEach(function (bill) {
+            if (bill.type === "income") dayIncome += Number(bill.amount);
+            if (bill.type === "expense") dayExpense += Number(bill.amount);
+          });
+
+          var group = document.createElement("div");
+          group.className = "day-group";
+          group.innerHTML = '<div class="day-head"><span>' + niceDate(date) + '</span><span>收 ' + money(dayIncome) + ' / 支 ' + money(dayExpense) + '</span></div>';
+
+          dayBills.forEach(function (bill) {
+            var wrap = document.createElement("div");
+            wrap.className = "bill-wrap";
+            wrap.innerHTML =
+              '<button class="delete-action" data-delete="' + bill.id + '" type="button">删除</button>' +
+              '<div class="bill" data-bill="' + bill.id + '">' +
+                '<div>' +
+                  '<div class="bill-title"><span>' + escapeHtml(bill.icon || "📌") + '</span><span>' + escapeHtml(bill.category) + '</span></div>' +
+                  '<div class="bill-note">' + escapeHtml(bill.note || "无备注") + '</div>' +
+                '</div>' +
+                '<div class="bill-amount ' + bill.type + '">' + (bill.type === "income" ? "+" : "-") + money(bill.amount) + '</div>' +
+              '</div>';
+            group.appendChild(wrap);
+          });
+          el.historyList.appendChild(group);
+        });
+        bindSwipe();
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (s) {
+          return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[s];
+        });
+      }
+
+      function niceDate(date) {
+        var parts = date.split("-");
+        return Number(parts[1]) + "月" + Number(parts[2]) + "日";
+      }
+
+      function handleKey(key) {
+        if (key === "save") {
+          saveBill();
+          return;
+        }
+        if (key === "clear") {
+          state.amountText = "";
+          renderAmount();
+          return;
+        }
+        if (key === "back") {
+          state.amountText = state.amountText.slice(0, -1);
+          renderAmount();
+          return;
+        }
+        if (key === ".") {
+          if (!state.amountText) state.amountText = "0";
+          if (!state.amountText.includes(".")) state.amountText += ".";
+          renderAmount();
+          return;
+        }
+        if (/^\d$/.test(key)) {
+          var next = state.amountText + key;
+          if (state.amountText === "0" && key !== ".") next = key;
+          if (/^\d{0,8}(\.\d{0,2})?$/.test(next)) {
+            state.amountText = next;
+            renderAmount();
+          }
+        }
+      }
+
+      function saveBill() {
+        var amount = Number(state.amountText);
+        if (!amount || amount <= 0) {
+          toast("请输入金额");
+          return;
+        }
+        var categories = state.data.categories[state.type] || [];
+        var cat = categories.find(function (item) { return item.name === state.selectedCategory; }) || categories[0];
+        if (!cat) {
+          toast("请选择分类");
+          return;
+        }
+        state.data.bills.push({
+          id: uid(),
+          type: state.type,
+          amount: Number(amount.toFixed(2)),
+          category: cat.name,
+          icon: cat.icon || "📌",
+          date: el.dateInput.value || today(),
+          note: el.noteInput.value.trim(),
+          createdAt: new Date().toISOString()
+        });
+        state.amountText = "";
+        el.noteInput.value = "";
+        saveData();
+        renderAll();
+        toast("已保存");
+      }
+
+      function addCategory() {
+        var name = prompt("分类名称");
+        name = (name || "").trim().slice(0, 8);
+        if (!name) return;
+        var list = state.data.categories[state.type];
+        if (list.some(function (item) { return item.name === name; })) {
+          toast("分类已存在");
+          return;
+        }
+        list.push({ name: name, icon: "📌", fixed: false });
+        state.selectedCategory = name;
+        saveData();
+        renderCategories();
+      }
+
+      function deleteCategory(name) {
+        var list = state.data.categories[state.type];
+        var used = state.data.bills.some(function (bill) {
+          return bill.type === state.type && bill.category === name;
+        });
+        if (used && !confirm("分类已被账单使用，仍要删除？")) return;
+        state.data.categories[state.type] = list.filter(function (item) {
+          return item.fixed || item.name !== name;
+        });
+        saveData();
+        renderCategories();
+      }
+
+      function deleteBill(id) {
+        state.data.bills = state.data.bills.filter(function (bill) { return bill.id !== id; });
+        saveData();
+        renderAll();
+        toast("已删除");
+      }
+
+      function bindSwipe() {
+        Array.prototype.forEach.call(document.querySelectorAll(".bill"), function (node) {
+          var startX = 0;
+          var startY = 0;
+          var moved = false;
+          node.addEventListener("touchstart", function (e) {
+            startX = e.touches[0].clientX;
+            startY = e.touches[0].clientY;
+            moved = false;
+          }, { passive: true });
+          node.addEventListener("touchmove", function (e) {
+            var dx = e.touches[0].clientX - startX;
+            var dy = e.touches[0].clientY - startY;
+            if (Math.abs(dx) > Math.abs(dy) && dx < -18) {
+              moved = true;
+              closeBills(node);
+              node.classList.add("open");
+            }
+            if (Math.abs(dx) > Math.abs(dy) && dx > 18) {
+              moved = true;
+              node.classList.remove("open");
+            }
+          }, { passive: true });
+          node.addEventListener("click", function () {
+            if (!moved && node.classList.contains("open")) node.classList.remove("open");
+          });
+        });
+      }
+
+      function closeBills(except) {
+        Array.prototype.forEach.call(document.querySelectorAll(".bill.open"), function (node) {
+          if (node !== except) node.classList.remove("open");
+        });
+      }
+
+      function switchView(name) {
+        document.querySelectorAll(".view").forEach(function (view) {
+          view.classList.toggle("active", view.id === "view" + name[0].toUpperCase() + name.slice(1));
+        });
+        document.querySelectorAll(".tab").forEach(function (tab) {
+          tab.classList.toggle("active", tab.dataset.view === name);
+        });
+        if (name === "history") renderHistory();
+      }
+
+      function exportData() {
+        var payload = {
+          app: "freshBook",
+          exportedAt: new Date().toISOString(),
+          nick: state.nick,
+          data: state.data
+        };
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "账单备份-" + state.nick + "-" + today() + ".json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 800);
+      }
+
+      function importData(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var parsed = JSON.parse(String(reader.result || "{}"));
+            var incoming = parsed.data && Array.isArray(parsed.data.bills) ? parsed.data : parsed;
+            if (!Array.isArray(incoming.bills)) throw new Error("bad");
+            if (!confirm("导入后将覆盖当前昵称的数据，是否继续？")) return;
+            state.data = {
+              version: 1,
+              bills: incoming.bills.map(function (bill) {
+                return {
+                  id: bill.id || uid(),
+                  type: bill.type === "income" ? "income" : "expense",
+                  amount: Number(Number(bill.amount || 0).toFixed(2)),
+                  category: String(bill.category || "其他").slice(0, 20),
+                  icon: String(bill.icon || "📌").slice(0, 4),
+                  date: /^\d{4}-\d{2}-\d{2}$/.test(bill.date) ? bill.date : today(),
+                  note: String(bill.note || "").slice(0, 80),
+                  createdAt: bill.createdAt || new Date().toISOString()
+                };
+              }).filter(function (bill) { return bill.amount > 0; }),
+              categories: {
+                expense: mergeFixed("expense", incoming.categories && incoming.categories.expense),
+                income: mergeFixed("income", incoming.categories && incoming.categories.income)
+              }
+            };
+            saveData();
+            renderAll();
+            toast("导入完成");
+          } catch (err) {
+            toast("备份文件无效");
+          } finally {
+            el.importFile.value = "";
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function exportArchive() {
+        var users = [];
+        for (var i = 0; i < localStorage.length; i += 1) {
+          var key = localStorage.key(i);
+          if (key && key.indexOf(STORE_PREFIX) === 0) {
+            try {
+              users.push({
+                nick: decodeURIComponent(key.slice(STORE_PREFIX.length)),
+                data: JSON.parse(localStorage.getItem(key) || "{}")
+              });
+            } catch (err) {}
+          }
+        }
+        var payload = {
+          app: "freshBookArchive",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          users: users
+        };
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "全部账本历史存档-" + today() + ".json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 800);
+      }
+
+      function importArchive(file) {
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var parsed = JSON.parse(String(reader.result || "{}"));
+            if (!Array.isArray(parsed.users)) throw new Error("bad");
+            if (!confirm("导入完整存档会覆盖同名昵称的本地账本，是否继续？")) return;
+            parsed.users.forEach(function (user) {
+              var nick = cleanNick(user.nick);
+              var data = user.data || {};
+              var normalized = {
+                version: 1,
+                bills: Array.isArray(data.bills) ? data.bills : [],
+                categories: {
+                  expense: mergeFixed("expense", data.categories && data.categories.expense),
+                  income: mergeFixed("income", data.categories && data.categories.income)
+                }
+              };
+              localStorage.setItem(storeKey(nick), JSON.stringify(normalized));
+            });
+            initUser(state.nick);
+            toast("完整存档已导入");
+          } catch (err) {
+            toast("存档文件无效");
+          } finally {
+            el.archiveFile.value = "";
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function changePassword() {
+        var oldPass = el.oldPasswordInput.value;
+        var newPass = el.newPasswordInput.value.trim();
+        if (oldPass !== getPassword()) {
+          toast("原密码不正确");
+          return;
+        }
+        if (newPass.length < 4) {
+          toast("新密码至少 4 位");
+          return;
+        }
+        localStorage.setItem(PASSWORD_KEY, newPass);
+        el.oldPasswordInput.value = "";
+        el.newPasswordInput.value = "";
+        toast("密码已修改");
+      }
+
+      el.lockForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (el.passwordInput.value === getPassword()) {
+          el.lock.classList.add("hidden");
+          el.app.classList.remove("hidden");
+          el.tabs.classList.remove("hidden");
+          initUser(el.loginNickInput.value || state.nick);
+          el.dateInput.value = today();
+          el.monthInput.value = monthNow();
+        } else {
+          el.passwordInput.value = "";
+          toast("密码错误");
+        }
+      });
+
+      document.querySelectorAll(".type-switch button").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.type = btn.dataset.type;
+          document.querySelectorAll(".type-switch button").forEach(function (b) {
+            b.classList.toggle("active", b === btn);
+          });
+          renderCategories();
+        });
+      });
+
+      el.categoryGrid.addEventListener("click", function (e) {
+        var del = e.target.closest("[data-delete-category]");
+        if (del) {
+          e.stopPropagation();
+          deleteCategory(del.dataset.deleteCategory);
+          return;
+        }
+        var btn = e.target.closest(".category");
+        if (btn) {
+          state.selectedCategory = btn.dataset.name;
+          renderCategories();
+        }
+      });
+
+      el.keyboard.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-key]");
+        if (btn) handleKey(btn.dataset.key);
+      });
+
+      el.addCategoryBtn.addEventListener("click", addCategory);
+      el.monthInput.addEventListener("change", renderAll);
+      el.thisMonthBtn.addEventListener("click", function () {
+        el.monthInput.value = monthNow();
+        renderAll();
+      });
+      el.historyList.addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-delete]");
+        if (btn) deleteBill(btn.dataset.delete);
+      });
+      el.saveNickBtn.addEventListener("click", function () {
+        initUser(el.nickInput.value);
+        toast("已切换昵称");
+      });
+      el.quickNickBtn.addEventListener("click", function () {
+        switchView("settings");
+        el.nickInput.focus();
+      });
+      el.exportBtn.addEventListener("click", exportData);
+      el.importBtn.addEventListener("click", function () { el.importFile.click(); });
+      el.importFile.addEventListener("change", function () { importData(el.importFile.files[0]); });
+      el.exportArchiveBtn.addEventListener("click", exportArchive);
+      el.importArchiveBtn.addEventListener("click", function () { el.archiveFile.click(); });
+      el.archiveFile.addEventListener("change", function () { importArchive(el.archiveFile.files[0]); });
+      el.savePasswordBtn.addEventListener("click", changePassword);
+      el.tabs.addEventListener("click", function (e) {
+        var tab = e.target.closest("[data-view]");
+        if (tab) switchView(tab.dataset.view);
+      });
+      document.addEventListener("click", function (e) {
+        if (!e.target.closest(".bill-wrap")) closeBills();
+      });
+
+      el.dateInput.value = today();
+      el.monthInput.value = monthNow();
+      el.loginNickInput.value = state.nick;
+      el.passwordInput.focus();
+    })();
+  </script>
+</body>
+</html>
